@@ -37,6 +37,14 @@ jobs:
               dest = root / str(rel)[:-4]
               dest.parent.mkdir(parents=True, exist_ok=True)
               dest.write_bytes(base64.b64decode(p.read_text()))
+          parts = {}
+          for p in sorted(enc.rglob("*.part[0-9][0-9][0-9]")):
+              rel = str(p.relative_to(enc)).rsplit(".part", 1)[0]
+              parts.setdefault(rel, bytearray()).extend(base64.b64decode(p.read_text()))
+          for rel, data in parts.items():
+              dest = root / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(data)
           shutil.rmtree(enc)
           shutil.rmtree(root / ".github")
           PY
