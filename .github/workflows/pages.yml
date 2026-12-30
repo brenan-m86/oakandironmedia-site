@@ -17,7 +17,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Restore binary assets and update published branch
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,14 +40,15 @@ jobs:
           shutil.rmtree(enc)
           shutil.rmtree(root / ".github")
           PY
-          remote="$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
-          git init -q -b gh-pages
+          cd "$GITHUB_WORKSPACE"
+          git checkout --quiet --orphan gh-pages
+          git rm -rq --cached .
+          git --git-dir=.git --work-tree="$out" add -A -f
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
           git commit -qm "Publish Oak & Iron Media static website"
           # This dedicated branch contains only generated website files.
-          git push --force "$remote" HEAD:refs/heads/gh-pages
+          git push --force origin HEAD:refs/heads/gh-pages
 
       - name: Enable GitHub Pages if permitted
         env:
