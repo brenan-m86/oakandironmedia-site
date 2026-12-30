@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Oak and Iron Media">
+  <rect width="64" height="64" rx="8" fill="#F3EEE6"/>
+  <g transform="translate(32 32) scale(0.36)">
+    <circle cx="0" cy="0" r="69.26" fill="none" stroke="#1E1C1A" stroke-width="8.4"/>
+    <path d="M-47.11,-39.25 H47.11 V-31.96 H4.03 V31.96 H47.11 V39.25 H-47.11 V31.96 H-4.03 V-31.96 H-47.11 Z" fill="#1E1C1A"/>
+  </g>
+</svg>

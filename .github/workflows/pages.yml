@@ -1,0 +1,63 @@
+name: Prepare website for GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore binary assets and update published branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/published"
+          mkdir -p "$out"
+          git archive HEAD | tar -x -C "$out"
+          cd "$out"
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64, shutil
+          root = Path.cwd()
+          enc = root / "encoded"
+          for p in enc.rglob("*.b64"):
+              rel = p.relative_to(enc)
+              dest = root / str(rel)[:-4]
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(base64.b64decode(p.read_text()))
+          shutil.rmtree(enc)
+          shutil.rmtree(root / ".github")
+          PY
+          remote="$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Publish Oak & Iron Media static website"
+          # This dedicated branch contains only generated website files.
+          git push --force "$remote" HEAD:refs/heads/gh-pages
+
+      - name: Enable GitHub Pages if permitted
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{html_url,status,cname,https_enforced}'
+          elif gh api --method POST "repos/$GITHUB_REPOSITORY/pages" -f build_type=legacy -f 'source[branch]=gh-pages' -f 'source[path]=/' ; then
+            echo "GitHub Pages enabled."
+          else
+            echo "::warning::GitHub Pages must be enabled once in Settings > Pages: Deploy from a branch, gh-pages, / (root)."
+          fi
